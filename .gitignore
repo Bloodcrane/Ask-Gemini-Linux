@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# IDE / Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Temporary / OS
+*.log
+tmp/
