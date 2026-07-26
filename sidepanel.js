@@ -1,4 +1,4 @@
-// Ask Gemini - Sidebar Extension Logic (Settings Model Select + Real-Time SSE Streaming + Image Pasting)
+// Ask Gemini - Sidebar Extension Logic (Settings Model Select + Real-Time SSE Streaming + Image Pasting + Auto-Scroll on History Load)
 
 document.addEventListener("DOMContentLoaded", async () => {
   // UI Elements
@@ -127,6 +127,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  // Robust Auto-Scroll to Bottom Helper
+  function autoScrollToBottom() {
+    if (!chatStream) return;
+    const scroll = () => {
+      chatStream.scrollTop = chatStream.scrollHeight;
+    };
+    scroll();
+    requestAnimationFrame(scroll);
+    setTimeout(scroll, 50);
+    setTimeout(scroll, 200);
+    setTimeout(scroll, 500);
+  }
+
   // Load Settings & Session State
   const stored = await chrome.storage.local.get([
     "geminiApiKey",
@@ -172,7 +185,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       currentViewMode = currentViewMode === "account" ? "api" : "account";
       await chrome.storage.local.set({ geminiViewMode: currentViewMode });
       updateViewModeUI(currentViewMode);
-      if (currentViewMode === "api") fetchAvailableModels();
+      if (currentViewMode === "api") {
+        fetchAvailableModels();
+        autoScrollToBottom();
+      }
     });
   }
 
@@ -191,6 +207,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (accountContainer) accountContainer.classList.add("hidden");
       if (apiContainer) apiContainer.classList.remove("hidden");
       if (settingsBtn) settingsBtn.classList.remove("hidden");
+      autoScrollToBottom();
       if (viewModeToggleBtn) {
         viewModeToggleBtn.title = "Using Gemini API Key. Click to switch to Google Account";
         if (viewModeIcon) {
@@ -860,12 +877,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     return accumulatedText;
   }
 
-  function autoScrollToBottom() {
-    if (chatStream) {
-      chatStream.scrollTop = chatStream.scrollHeight;
-    }
-  }
-
   // Create message element for live streaming
   function createLiveMessageElement(sender) {
     const msgDiv = document.createElement("div");
@@ -918,6 +929,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     apiChatHistory.forEach((msg) => {
       renderMessageItem(msg.sender, msg.text, msg.imageUrl);
     });
+    autoScrollToBottom();
   }
 
   function renderMessageItem(sender, text, imageUrl = null) {
@@ -929,6 +941,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (imageUrl) {
       const img = document.createElement("img");
+      img.onload = () => autoScrollToBottom();
       img.src = imageUrl;
       bubble.appendChild(img);
     }
